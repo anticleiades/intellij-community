@@ -50,6 +50,8 @@ jvm_library(
     "//platform/eel-provider",
     "//platform/welcome-screen",
     "//fleet/rhizomedb",
+    "//platform/icons-impl",
+    "//platform/icons-impl/intellij",
   ]
 )
 
@@ -100,6 +102,8 @@ jvm_library(
     "//platform/eel-provider:eel-provider_test_lib",
     "//platform/welcome-screen:welcome-screen_test_lib",
     "//fleet/rhizomedb:rhizomedb_test_lib",
+    "//platform/icons-impl:icons-impl_test_lib",
+    "//platform/icons-impl/intellij:intellij_test_lib",
   ]
 )
 ### auto-generated section `build intellij.platform.ide.bootstrap` end
