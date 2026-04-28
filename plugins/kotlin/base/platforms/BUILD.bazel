@@ -35,6 +35,7 @@ jvm_library(
     "//platform/backend/workspace",
     "//platform/workspace/storage",
     "//platform/ide-core",
+    "//platform/util/jdom",
   ]
 )
 
@@ -63,6 +64,7 @@ jvm_library(
     "//platform/backend/workspace:workspace_test_lib",
     "//platform/workspace/storage:storage_test_lib",
     "//platform/ide-core:ide-core_test_lib",
+    "//platform/util/jdom:jdom_test_lib",
   ]
 )
 ### auto-generated section `build intellij.kotlin.base.platforms` end
