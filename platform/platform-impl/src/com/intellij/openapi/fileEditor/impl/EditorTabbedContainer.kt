@@ -48,12 +48,14 @@ import com.intellij.openapi.fileEditor.impl.EditorWindow.Companion.DRAG_START_LO
 import com.intellij.openapi.fileEditor.impl.EditorWindow.Companion.DRAG_START_PINNED_KEY
 import com.intellij.openapi.fileEditor.impl.tabActions.CloseTab
 import com.intellij.openapi.options.advanced.AdvancedSettings
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.ActionCallback
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.SystemInfoRt
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.util.text.HtmlChunk
 import com.intellij.openapi.vfs.VirtualFile
+
 import com.intellij.toolWindow.ToolWindowHeader
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ComponentWithMnemonics
@@ -87,10 +89,19 @@ import com.intellij.ui.tabs.impl.multiRow.ScrollableMultiRowLayout
 import com.intellij.ui.tabs.impl.multiRow.WrapMultiRowLayout
 import com.intellij.ui.tabs.impl.singleRow.ScrollableSingleRowLayout
 import com.intellij.util.concurrency.EdtScheduler
+import com.intellij.util.ui.ImageUtil
 import com.intellij.util.ui.JBInsets
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.StartupUiUtil
 import com.intellij.util.ui.TimedDeadzone
 import com.intellij.util.ui.UIUtil
+import eu.giulianogorgone.fluidswipe.FluidSwipe
+import eu.giulianogorgone.fluidswipe.components.AnimPainterDelegate
+import eu.giulianogorgone.fluidswipe.components.FluidSwipeVetoer
+import eu.giulianogorgone.fluidswipe.components.NavigationSwipeAnimSupport
+import eu.giulianogorgone.fluidswipe.event.FluidSwipeEvent
+import eu.giulianogorgone.fluidswipe.event.FluidSwipeEvent.Direction
+import eu.giulianogorgone.fluidswipe.event.FluidSwipeListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
@@ -99,17 +110,22 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.ApiStatus.Internal
 import java.awt.AWTEvent
 import java.awt.AWTException
+
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Graphics
+import java.awt.Graphics2D
 import java.awt.Image
+import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.awt.event.AWTEventListener
+import java.awt.event.ActionEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
+import java.awt.image.BufferedImage
 import java.util.function.Function
 import javax.swing.Icon
 import javax.swing.JComponent
@@ -312,6 +328,110 @@ class EditorTabbedContainer internal constructor(
   val tabs: JBTabs
     get() = editorTabs
 }
+
+/**
+ * DISCLAIMER: This code is a Proof of Concept (PoC) intended solely to demonstrate the feasibility
+ * of integrating native macOS 'two-finger swipe' gestures into Swing applications.
+ * It is currently sub-optimal and may not adhere to all project conventions or best practices.
+ * Therefore, this implementation is not production-ready; additional refactoring, edge-case handling,
+ * and optimization steps are required for a production-quality release.
+ */
+
+internal open class NavigationAnimPainterDelegate<T>(
+  private var component: T?,
+  private var navigationAnimSupport: NavigationSwipeAnimSupport?,
+) : AnimPainterDelegate where T : JComponent? {
+  protected var swipingPage: Image? = null
+  protected var shadow:Image? = null
+  private var beneathPage: Image? = null
+  protected var backgroundImage: Image? = null
+
+  protected var pageBounds: Rectangle? = null
+
+  protected var xSwipingPage: Double = 0.0
+  protected var swipeBeganDirection: Direction? = null
+
+
+  override fun fluidSwipeBegan(e: FluidSwipeEvent) {
+    this.swipeBeganDirection = e.logicalGestureDirection
+    val forward = this.swipeBeganDirection === Direction.RIGHT_TO_LEFT
+    this.pageBounds = this.navigationAnimSupport!!.pageBounds
+    this.swipingPage = if (forward) this.navigationAnimSupport!!.getDestinationPage(e) else this.navigationAnimSupport!!.getPageToNavFrom(e)
+    this.beneathPage = if (forward) this.navigationAnimSupport!!.getPageToNavFrom(e) else this.navigationAnimSupport!!.getDestinationPage(e)
+    this.backgroundImage = this.navigationAnimSupport!!.getBackgroundImage(e)
+    this.xSwipingPage = if (forward) this.pageBounds!!.width.toDouble() else 0.0
+  }
+
+  override fun fluidSwipeEnded(e: FluidSwipeEvent?) {
+    this.beneathPage!!.flush()
+    this.swipingPage!!.flush()
+    this.backgroundImage!!.flush()
+
+    this.beneathPage = null
+    this.swipingPage = null
+    this.backgroundImage = null
+    this.pageBounds = null
+    this.navigationAnimSupport = null
+
+    // not calling repaintImmediately() but repaint() might avoid flickering
+    this.component!!.repaint()
+    this.component = null
+  }
+
+  override fun fluidSwipeProgressed(e: FluidSwipeEvent) {
+    if (this.pageBounds != null) {
+      if (this.swipeBeganDirection === Direction.RIGHT_TO_LEFT) {
+        this.xSwipingPage = this.pageBounds!!.getWidth() - (e.getGestureAmount() * this.pageBounds!!.getWidth())
+      }
+      else {
+        this.xSwipingPage = e.getGestureAmount() * this.pageBounds!!.getWidth()
+      }
+    }
+    this.repaintImmediately()
+  }
+
+  protected fun repaintImmediately() {
+    this.component!!.paintImmediately(0, 0, this.component!!.getWidth(), this.component!!.getHeight())
+  }
+
+  override fun paint(gfx: Graphics) {
+    // isActive() ensures that used fields are not null
+    val g = gfx.create() as Graphics2D
+    UIUtil.drawImage(g, this.backgroundImage!!, 0,0,null)
+    g.clipRect(this.pageBounds!!.x, this.pageBounds!!.y, this.pageBounds!!.getWidth().toInt(), this.pageBounds!!.getHeight().toInt())
+    g.translate(this.pageBounds!!.x, this.pageBounds!!.y)
+    UIUtil.drawImage(g, this.beneathPage!!, 0, 0, null)
+
+    g.translate(this.xSwipingPage, 0.0)
+    UIUtil.drawImage(g, this.swipingPage!!, 0, 0, null)
+
+    g.translate(-DEFAULT_SHADOW_WIDTH, 0)
+    StartupUiUtil.drawImage(g, shadowCache, 0, 0, DEFAULT_SHADOW_WIDTH, this.pageBounds!!.height, null)
+  }
+
+  override fun isActive(): Boolean {
+    return this.backgroundImage != null && this.pageBounds != null && this.beneathPage != null && this.swipingPage != null
+  }
+
+  companion object {
+    protected const val DEFAULT_SHADOW_WIDTH: Int = 8
+    private val shadowCache: BufferedImage by lazy {
+      val img = BufferedImage(DEFAULT_SHADOW_WIDTH, 1, BufferedImage.TYPE_INT_ARGB)
+      val g2 = img.createGraphics()
+
+      val grad = java.awt.GradientPaint(
+        0f, 0f, Color(0, 0, 0, 0),
+        DEFAULT_SHADOW_WIDTH.toFloat(), 0f, Color(0, 0, 0, 100)
+      )
+
+      g2.paint = grad
+      g2.fillRect(0, 0, DEFAULT_SHADOW_WIDTH, 1)
+      g2.dispose()
+      img
+    }
+  }
+}
+
 
 @Internal
 class DockableEditor(
@@ -585,9 +705,124 @@ private class EditorTabs(
     },
     hideTabs = UISettings.getInstance().editorTabPlacement == UISettings.TABS_NONE,
   ),
-), ComponentWithMnemonics, EditorWindowHolder, CloseTarget {
+), ComponentWithMnemonics, EditorWindowHolder, CloseTarget, NavigationSwipeAnimSupport, FluidSwipeListener, FluidSwipeVetoer  {
+  init {
+    FluidSwipe.addListenerTo(this, this)
+  }
   private val _entryPointActionGroup: DefaultActionGroup
   private var isActive = false
+
+  // FluidSwipe
+  /**
+   * DISCLAIMER: This code is a Proof of Concept (PoC) intended solely to demonstrate the feasibility
+   * of integrating native macOS 'two-finger swipe' gestures into Swing applications.
+   * It is currently sub-optimal and may not adhere to all project conventions or best practices.
+   * Therefore, this implementation is not production-ready; additional refactoring, edge-case handling,
+   * and optimization steps are required for a production-quality release.
+   */
+  private var mySwipeAnimationPainterDelegate: NavigationAnimPainterDelegate<EditorTabs>? = null
+  private var myBackgroundImg: Image? = null
+  private var myOldPage: Image? = null
+  private var myNewPage: Image? = null
+
+  override fun fluidSwipeProgressed(evt: FluidSwipeEvent?) {
+    this.mySwipeAnimationPainterDelegate?.fluidSwipeProgressed(evt!!)
+  }
+
+  fun createBackgroundImg(): Image {
+    var img = ImageUtil.createImage(this.graphicsConfiguration, if (width > 0) width else 500, if (height > 0) height else 500,
+                          BufferedImage.TYPE_INT_ARGB)
+    val g = img.createGraphics()
+    this.paint(g)
+    return img
+  }
+
+  override fun fluidSwipeBegan(evt: FluidSwipeEvent?) {
+    val swipeDirection = evt?.logicalGestureDirection
+    val delegate = NavigationAnimPainterDelegate(this, this)
+    val goBack = swipeDirection == Direction.LEFT_TO_RIGHT
+    setTabDraggingEnabled(false)
+    if (goBack) {
+      this.myOldPage = getComponentImage(this.selectedInfo!!)
+      this.executeSwipeAction(swipeDirection)
+      this.myBackgroundImg = createBackgroundImg()
+      this.myNewPage = getComponentImage(this.selectedInfo!!)
+
+    } else {
+      this.myOldPage = getComponentImage(this.selectedInfo!!)
+      this.executeSwipeAction(swipeDirection!!)
+      this.myBackgroundImg = createBackgroundImg()
+      this.myNewPage = getComponentImage(this.selectedInfo!!)
+    }
+    this.selectedInfo?.component?.isVisible = false
+    delegate.fluidSwipeBegan(evt!!)
+    this.mySwipeAnimationPainterDelegate = delegate
+  }
+
+  private fun executeSwipeAction(swipeDirection: Direction) {
+    val actionManager = ActionManager.getInstance()
+    val goBack = swipeDirection == Direction.LEFT_TO_RIGHT
+    val action = actionManager.getAction(if (goBack) "Back" else "Forward")
+    actionManager.tryToExecute(action,
+                               MouseEvent(this.component, ActionEvent.ACTION_PERFORMED, System.currentTimeMillis(), 0, 0, 0, 0, false, 0),
+                               null, null, true)
+  }
+
+  override fun getPageBounds(): Rectangle = this.selectedInfo?.component?.bounds ?: Rectangle()
+  override fun getFluidSwipeAnimationPainterDelegate(): AnimPainterDelegate? = this.mySwipeAnimationPainterDelegate
+
+  override fun fluidSwipeEnded(evt: FluidSwipeEvent?) {
+    if(evt!!.gestureState == FluidSwipeEvent.State.SUCCESS){
+      mySwipeAnimationPainterDelegate?.fluidSwipeEnded(evt)
+      fluidSwipeFinalStage()
+    } else {
+      this.component.isVisible = false
+      mySwipeAnimationPainterDelegate?.fluidSwipeEnded(evt)
+      fluidSwipeFinalStage()
+      executeSwipeAction(evt.logicalGestureDirection.opposite())
+      this.component.isVisible = true
+    }
+    mySwipeAnimationPainterDelegate?.fluidSwipeEnded(evt)
+    fluidSwipeFinalStage()
+
+  }
+
+  private fun fluidSwipeFinalStage() {
+    mySwipeAnimationPainterDelegate = null
+    this.selectedInfo?.component?.isVisible = true
+    setTabDraggingEnabled(true)
+    this.repaint()
+  }
+
+  override fun permitFluidSwipeGesture(e: FluidSwipeEvent): Boolean {
+    val swipeDirection = e.logicalGestureDirection;
+    val goBack = swipeDirection == Direction.LEFT_TO_RIGHT
+    val project = DataManager.getInstance().getDataContext(this).getData(CommonDataKeys.PROJECT) as Project
+    val history: IdeDocumentHistory = IdeDocumentHistory.getInstance(project)
+    if (!((goBack && history.isBackAvailable) || (!goBack && history.isForwardAvailable))) {
+      return false
+    }
+    //EditorTabbedContainer.ourRemoveInvalidFilesFromStacks.invoke(history)
+    val places = if (goBack) history.backPlaces else history.forwardPlaces
+    val target: IdeDocumentHistoryImpl.PlaceInfo = places[places.size - 1]
+    // FIXME ("rejected due to mismatching EditorWindow")
+    // slightly different animation is needed is  target.getWindow() != this.window
+    return target.getWindow() === this.window
+  }
+
+  override fun getBackgroundImage(evt: FluidSwipeEvent?): Image? = this.myBackgroundImg
+
+  override fun getDestinationPage(evt: FluidSwipeEvent?): Image? = this.myNewPage
+
+  override fun getPageToNavFrom(p0: FluidSwipeEvent?): Image? = this.myOldPage
+
+  override fun paint(g: Graphics) {
+    if (mySwipeAnimationPainterDelegate == null) {
+      super.paint(g)
+    } else {
+      mySwipeAnimationPainterDelegate!!.paint(g)
+    }
+  }
 
   init {
     val listener = AWTEventListener { updateActive() }

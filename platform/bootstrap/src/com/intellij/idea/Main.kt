@@ -34,6 +34,7 @@ import com.intellij.util.system.LowLevelLocalMachineAccess
 import com.intellij.util.system.OS
 import com.intellij.util.ui.TextLayoutUtil
 import com.jetbrains.JBR
+import eu.giulianogorgone.fluidswipe.FluidSwipe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
@@ -71,6 +72,15 @@ internal fun mainImpl(
   startTimeUnixNano: Long,
   changeClassPath: Consumer<ClassLoader>?,
 ) {
+  /**
+   * DISCLAIMER: This code is a Proof of Concept (PoC) intended solely to demonstrate the feasibility
+   * of integrating native macOS 'two-finger swipe' gestures into Swing applications.
+   * It is currently sub-optimal and may not adhere to all project conventions or best practices.
+   * Therefore, this implementation is not production-ready; additional refactoring, edge-case handling,
+   * and optimization steps are required for a production-quality release.
+   */
+
+  FluidSwipe.startEventMonitoring()
   val args = preprocessArgs(rawArgs)
   AppMode.setFlags(args)
   addBootstrapTiming("AppMode.setFlags", startupTimings)

@@ -1,0 +1,38 @@
+<component name="libraryTable">
+  <library name="eu.giulianogorgone.fluidswipe.core" type="repository">
+    <properties maven-id="eu.giulianogorgone:fluidswipe-core:1.2.0">
+      <verification>
+        <artifact url="file://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-core/1.2.0/fluidswipe-core-1.2.0.jar">
+          <sha256sum>095e382ca283c934a6e143fcbfb06923554d2b2d5baa9defc16b67ac492c8756</sha256sum>
+        </artifact>
+        <artifact url="file://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-handler-api/1.2.0/fluidswipe-handler-api-1.2.0.jar">
+          <sha256sum>a5ee48958f8921ef964bf794530ca0faf038c0b4b4a676f43ca359147faef030</sha256sum>
+        </artifact>
+        <artifact url="file://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-utils/1.2.0/fluidswipe-utils-1.2.0.jar">
+          <sha256sum>e3aff3cfffd074711a5d3546adba05655f800704c29ce5afc0dcde684c57a280</sha256sum>
+        </artifact>
+        <artifact url="file://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-macos/1.2.0/fluidswipe-macos-1.2.0.jar">
+          <sha256sum>d65b5b2b949b33178ce9dd3d1917c15401c35b3fef2ef516a346742389990c2e</sha256sum>
+        </artifact>
+      </verification>
+    </properties>
+    <CLASSES>
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-core/1.2.0/fluidswipe-core-1.2.0.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-handler-api/1.2.0/fluidswipe-handler-api-1.2.0.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-utils/1.2.0/fluidswipe-utils-1.2.0.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-macos/1.2.0/fluidswipe-macos-1.2.0.jar!/" />
+    </CLASSES>
+    <JAVADOC>
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-core/1.2.0/fluidswipe-core-1.2.0-javadoc.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-handler-api/1.2.0/fluidswipe-handler-api-1.2.0-javadoc.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-utils/1.2.0/fluidswipe-utils-1.2.0-javadoc.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-macos/1.2.0/fluidswipe-macos-1.2.0-javadoc.jar!/" />
+    </JAVADOC>
+    <SOURCES>
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-core/1.2.0/fluidswipe-core-1.2.0-sources.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-handler-api/1.2.0/fluidswipe-handler-api-1.2.0-sources.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-utils/1.2.0/fluidswipe-utils-1.2.0-sources.jar!/" />
+      <root url="jar://$MAVEN_REPOSITORY$/eu/giulianogorgone/fluidswipe-macos/1.2.0/fluidswipe-macos-1.2.0-sources.jar!/" />
+    </SOURCES>
+  </library>
+</component>
